@@ -195,7 +195,10 @@ export function PaymentsPage() {
                 updateSearch(value as typeof search.status)
               }
             >
-              <SelectTrigger aria-label='Filter status invoice' className='w-48'>
+              <SelectTrigger
+                aria-label='Filter status invoice'
+                className='w-48'
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import {
-  Plus,
-  KeyRound,
-  Pencil,
-  RefreshCw,
-  ShieldCheck,
-  X,
-} from 'lucide-react'
+import { Plus, KeyRound, Pencil, RefreshCw, ShieldCheck, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiRequestError } from '@/api/types'
 import { handleServerError } from '@/lib/handle-server-error'

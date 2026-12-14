@@ -77,7 +77,9 @@ export function ForbiddenState({
 }: {
   description?: string
 } = {}) {
-  return <StateCard title='Akses ditolak' description={description} icon={Ban} />
+  return (
+    <StateCard title='Akses ditolak' description={description} icon={Ban} />
+  )
 }
 
 export function ErrorState({
