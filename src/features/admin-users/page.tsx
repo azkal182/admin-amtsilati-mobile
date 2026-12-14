@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import {
   Plus,
-  Search,
   KeyRound,
   Pencil,
   RefreshCw,
@@ -13,6 +12,7 @@ import {
 import { toast } from 'sonner'
 import { ApiRequestError } from '@/api/types'
 import { handleServerError } from '@/lib/handle-server-error'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -38,9 +38,8 @@ import {
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-header'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search as GlobalSearch } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { StatusBadge } from '@/components/status-badge'
+import { TablePagination, TableToolbar } from '@/components/table-controls'
 import {
   adminAccessApi,
   listAdminUsers,
@@ -63,6 +62,13 @@ export function AdminUsersPage() {
   const navigate = useNavigate({ from: '/admin-users' })
   const queryClient = useQueryClient()
   const [searchText, setSearchText] = useState(search.search)
+  const debouncedSearch = useDebouncedValue(searchText)
+  useEffect(() => {
+    if (debouncedSearch === search.search) return
+    void navigate({
+      search: (previous) => ({ ...previous, search: debouncedSearch, page: 1 }),
+    })
+  }, [debouncedSearch, navigate, search.search])
   const [editor, setEditor] = useState<AdminUser | 'new' | null>(null)
   const [passwordUser, setPasswordUser] = useState<AdminUser | null>(null)
   const [accessUser, setAccessUser] = useState<AdminUser | null>(null)
@@ -169,15 +175,11 @@ export function AdminUsersPage() {
 
   return (
     <>
-      <Header>
-        <GlobalSearch />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>
         <PageHeader
           eyebrow='Akses internal'
-          title='Admin Users'
+          title='Pengguna Admin'
           description='Kelola pengguna administrator dan hak akses Amtsilati.'
           actions={
             <Button onClick={() => setEditor('new')}>
@@ -202,26 +204,18 @@ export function AdminUsersPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className='min-w-0 space-y-4'>
-            <form
-              className='flex max-w-md gap-2'
-              onSubmit={(event) => {
-                event.preventDefault()
-                updateSearch({ search: searchText, page: 1 })
+            <TableToolbar
+              searchId='admin-user-search'
+              searchLabel='Cari admin'
+              searchValue={searchText}
+              searchPlaceholder='Cari username atau nama'
+              onSearchChange={setSearchText}
+              hasActiveFilters={Boolean(search.search || searchText)}
+              onResetFilters={() => {
+                setSearchText('')
+                updateSearch({ search: '', page: 1 })
               }}
-            >
-              <Label htmlFor='admin-user-search' className='sr-only'>
-                Cari admin
-              </Label>
-              <Input
-                id='admin-user-search'
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-                placeholder='Cari username atau nama'
-              />
-              <Button type='submit' variant='outline' aria-label='Cari'>
-                <Search />
-              </Button>
-            </form>
+            />
             {query.isPending ? (
               <div className='space-y-3'>
                 <Skeleton className='h-10 w-full' />
@@ -275,11 +269,11 @@ export function AdminUsersPage() {
                           </TableCell>
                           <TableCell>{user.name}</TableCell>
                           <TableCell>
-                            <Badge
-                              variant={user.isActive ? 'default' : 'secondary'}
+                            <StatusBadge
+                              tone={user.isActive ? 'success' : 'neutral'}
                             >
                               {user.isActive ? 'Aktif' : 'Nonaktif'}
-                            </Badge>
+                            </StatusBadge>
                           </TableCell>
                           <TableCell>
                             <div className='flex justify-end gap-2'>
@@ -314,39 +308,23 @@ export function AdminUsersPage() {
                     </TableBody>
                   </Table>
                 </div>
-                <div className='flex items-center justify-between border-t pt-4 text-sm text-muted-foreground'>
-                  <span>
-                    {pagination?.total_records ?? users.length} administrator
-                  </span>
-                  <div className='flex gap-2'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      disabled={!pagination?.prev_page}
-                      onClick={() =>
-                        updateSearch({ page: pagination?.prev_page ?? 1 })
-                      }
-                    >
-                      Sebelumnya
-                    </Button>
-                    <span className='flex items-center px-2'>
-                      Halaman {pagination?.current_page ?? search.page} dari{' '}
-                      {pagination?.total_pages ?? 1}
-                    </span>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      disabled={!pagination?.next_page}
-                      onClick={() =>
-                        updateSearch({
-                          page: pagination?.next_page ?? search.page,
-                        })
-                      }
-                    >
-                      Berikutnya
-                    </Button>
-                  </div>
-                </div>
+                <TablePagination
+                  totalLabel={`${(pagination?.total_records ?? users.length).toLocaleString('id-ID')} administrator`}
+                  currentPage={pagination?.current_page ?? search.page}
+                  totalPages={pagination?.total_pages ?? 1}
+                  hasPrev={Boolean(pagination?.prev_page)}
+                  hasNext={Boolean(pagination?.next_page)}
+                  onPrev={() =>
+                    updateSearch({ page: pagination?.prev_page ?? 1 })
+                  }
+                  onNext={() =>
+                    updateSearch({
+                      page: pagination?.next_page ?? search.page,
+                    })
+                  }
+                  limit={search.limit}
+                  onLimitChange={(limit) => updateSearch({ limit, page: 1 })}
+                />
               </>
             )}
           </CardContent>

@@ -3,11 +3,14 @@ import { Link } from '@tanstack/react-router'
 import {
   Activity,
   ArrowUpRight,
+  Bell,
   CalendarDays,
   CheckCircle2,
   CircleAlert,
   CircleX,
   Clock3,
+  ContactRound,
+  CreditCard,
   GraduationCap,
   LoaderCircle,
   Package,
@@ -15,18 +18,17 @@ import {
   Users,
 } from 'lucide-react'
 import { ApiRequestError } from '@/api/types'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { PageHeader } from '@/components/layout/page-header'
+import { StatusBadge, type StatusTone } from '@/components/status-badge'
 import { listAdminUsers } from '@/features/admin-users/api'
 import { listCalendarEvents } from '@/features/calendar-events/api'
+import { notificationApi } from '@/features/notifications/api'
+import { getPaymentSummary } from '@/features/payments/api'
 import { listStoreProducts } from '@/features/store/api'
 import { listStudents } from '@/features/students/api'
 import { syahriyahApi } from '@/features/syahriyah/api'
@@ -37,6 +39,8 @@ const dashboardQueries = {
   products: ['dashboard', 'products'],
   events: ['dashboard', 'events'],
   sync: ['dashboard', 'sync'],
+  payments: ['dashboard', 'payments'],
+  notifications: ['dashboard', 'notifications'],
 } as const
 
 export function Dashboard() {
@@ -70,15 +74,46 @@ export function Dashboard() {
       queryKey: dashboardQueries.sync,
       queryFn: syahriyahApi.syncStatus,
     }),
+    payments: useQuery({
+      queryKey: dashboardQueries.payments,
+      queryFn: getPaymentSummary,
+    }),
+    notifications: useQuery({
+      queryKey: dashboardQueries.notifications,
+      queryFn: notificationApi.summary,
+    }),
   }
-  const isRefreshing = Object.values(queries).some((query) => query.isFetching)
+  const queryList = Object.values(queries)
+  const isRefreshing = queryList.some((query) => query.isFetching)
+  const allPending = queryList.every((query) => query.isPending)
+  const serverErrorCount = queryList.filter(
+    (query) =>
+      query.isError &&
+      !(query.error instanceof ApiRequestError && query.error.status === 403)
+  ).length
+  const connectionStatus: { label: string; tone: StatusTone } = allPending
+    ? { label: 'Memeriksa koneksi...', tone: 'warning' }
+    : serverErrorCount === queryList.length
+      ? { label: 'Koneksi terganggu', tone: 'danger' }
+      : serverErrorCount > 0
+        ? { label: 'Sebagian data gagal dimuat', tone: 'warning' }
+        : { label: 'Sistem terhubung', tone: 'success' }
   const refresh = () =>
-    void Promise.all(Object.values(queries).map((query) => query.refetch()))
+    void Promise.all(queryList.map((query) => query.refetch()))
+
+  const paymentData = queries.payments.data?.data
+  const paymentSummaryText = paymentData
+    ? `${(paymentData.invoicePending ?? 0).toLocaleString('id-ID')} pending · ${(paymentData.invoicePaid ?? 0).toLocaleString('id-ID')} lunas`
+    : undefined
+
+  const notifData = queries.notifications.data?.data
+  const notifSummaryText = notifData
+    ? `${(notifData.deliveryAccepted ?? 0).toLocaleString('id-ID')} terkirim · ${(notifData.deliveryDeadLetter ?? 0).toLocaleString('id-ID')} gagal`
+    : undefined
 
   return (
     <>
       <Header>
-        <Search />
         <Button
           variant='ghost'
           size='icon'
@@ -88,30 +123,18 @@ export function Dashboard() {
         >
           <RefreshCw className={isRefreshing ? 'animate-spin' : ''} />
         </Button>
-        <ThemeSwitch />
-        <ConfigDrawer />
-        <ProfileDropdown />
       </Header>
       <Main>
-        <div className='mb-8 flex flex-wrap items-end justify-between gap-4'>
-          <div className='space-y-2'>
-            <p className='text-sm font-medium text-primary'>Amtsilati Admin</p>
-            <h1 className='text-3xl font-semibold tracking-tight'>
-              Ringkasan operasional
-            </h1>
-            <p className='max-w-2xl text-muted-foreground'>
-              Pantau data utama dan lanjutkan pekerjaan administrasi dari satu
-              ruang kendali.
-            </p>
-          </div>
-          <Badge variant='outline' className='gap-1.5 py-1.5'>
-            <span
-              className='size-2 rounded-full bg-emerald-500'
-              aria-hidden='true'
-            />
-            Sistem terhubung
-          </Badge>
-        </div>
+        <PageHeader
+          eyebrow='Amtsilati Admin'
+          title='Ringkasan operasional'
+          description='Pantau data utama dan lanjutkan pekerjaan administrasi dari satu ruang kendali.'
+          actions={
+            <StatusBadge tone={connectionStatus.tone} className='py-1.5'>
+              {connectionStatus.label}
+            </StatusBadge>
+          }
+        />
 
         <section aria-labelledby='dashboard-metrics' className='space-y-4'>
           <h2 id='dashboard-metrics' className='sr-only'>
@@ -119,7 +142,7 @@ export function Dashboard() {
           </h2>
           <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-4'>
             <MetricCard
-              title='Admin users'
+              title='Pengguna Admin'
               description='Pengguna internal'
               icon={Users}
               query={queries.users}
@@ -149,7 +172,7 @@ export function Dashboard() {
           </div>
         </section>
 
-        <div className='mt-6 grid gap-6 lg:grid-cols-[1.25fr_0.75fr]'>
+        <div className='mt-6 grid gap-6 lg:grid-cols-[1.3fr_0.7fr]'>
           <Card>
             <CardHeader>
               <CardTitle className='flex items-center gap-2'>
@@ -163,12 +186,27 @@ export function Dashboard() {
                 label='Sync santri'
                 query={queries.sync}
                 value={queries.sync.data?.data.status}
+                href='/syahriyah'
               />
               <StatusItem
                 icon={Clock3}
                 label='Snapshot pembayaran'
                 description='Periksa periode pada halaman Syahriyah'
                 href='/syahriyah'
+              />
+              <StatusItem
+                icon={CreditCard}
+                label='Pembayaran'
+                query={queries.payments}
+                description={paymentSummaryText}
+                href='/payments'
+              />
+              <StatusItem
+                icon={Bell}
+                label='Notifikasi'
+                query={queries.notifications}
+                description={notifSummaryText}
+                href='/notifications'
               />
             </CardContent>
           </Card>
@@ -178,10 +216,36 @@ export function Dashboard() {
               <CardTitle>Aksi cepat</CardTitle>
             </CardHeader>
             <CardContent className='grid gap-2'>
-              <QuickAction href='/admin-users' label='Kelola admin users' />
-              <QuickAction href='/store/products/new' label='Tambah produk' />
-              <QuickAction href='/events/new' label='Tambah event' />
-              <QuickAction href='/syahriyah' label='Buka Syahriyah' />
+              <QuickAction
+                href='/payments'
+                icon={CreditCard}
+                label='Monitoring pembayaran'
+              />
+              <QuickAction
+                href='/notifications'
+                icon={Bell}
+                label='Operasional notifikasi'
+              />
+              <QuickAction
+                href='/store/products/new'
+                icon={Package}
+                label='Tambah produk'
+              />
+              <QuickAction
+                href='/events/new'
+                icon={CalendarDays}
+                label='Tambah agenda'
+              />
+              <QuickAction
+                href='/contact-directory'
+                icon={ContactRound}
+                label='Direktori kontak'
+              />
+              <QuickAction
+                href='/admin-users'
+                icon={Users}
+                label='Kelola pengguna admin'
+              />
             </CardContent>
           </Card>
         </div>
@@ -235,7 +299,9 @@ function MetricCard({
             {query.isPending ? (
               <Skeleton className='h-8 w-16' />
             ) : forbidden ? (
-              <span className='text-sm font-medium'>Terbatas</span>
+              <span className='text-sm font-medium text-muted-foreground'>
+                Terbatas
+              </span>
             ) : query.isError ? (
               <span className='text-sm font-medium text-destructive'>
                 Gagal dimuat
@@ -266,31 +332,35 @@ function StatusItem({
   href?: string
   query?: DashboardQuery
 }) {
+  const forbidden =
+    query?.error instanceof ApiRequestError && query.error.status === 403
   const content = (
-    <div className='flex items-start gap-3 rounded-xl border p-4'>
-      <Icon
-        className='mt-0.5 size-5 text-muted-foreground'
-        aria-hidden='true'
-      />
+    <div
+      className={`flex items-start gap-3 rounded-xl border p-4 ${
+        href ? 'transition-colors group-hover:border-primary/50' : ''
+      }`}
+    >
+      <div className='flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary'>
+        <Icon className='size-4' aria-hidden='true' />
+      </div>
       <div className='min-w-0 space-y-1'>
         <p className='font-medium'>{label}</p>
         {query?.isPending ? (
-          <Skeleton className='h-5 w-20' />
+          <Skeleton className='h-5 w-24' />
+        ) : forbidden ? (
+          <p className='text-sm text-muted-foreground'>Akses terbatas</p>
         ) : query?.isError ? (
           <p className='text-sm text-muted-foreground'>Status tidak tersedia</p>
         ) : value ? (
           <StatusValue value={value} />
         ) : (
-          <p className='text-sm text-muted-foreground'>{description}</p>
+          <p className='text-sm text-muted-foreground'>{description ?? '—'}</p>
         )}
       </div>
     </div>
   )
   return href ? (
-    <Link
-      to={href}
-      className='block rounded-xl transition-colors hover:border-primary/50'
-    >
+    <Link to={href} className='group block rounded-xl'>
       {content}
     </Link>
   ) : (
@@ -310,11 +380,11 @@ function StatusValue({ value }: { value: string }) {
           : CircleAlert
   const color =
     normalized === 'success'
-      ? 'text-emerald-500'
+      ? 'text-success'
       : normalized === 'failed'
         ? 'text-destructive'
         : normalized === 'running'
-          ? 'animate-spin text-amber-500'
+          ? 'animate-spin text-warning'
           : 'text-muted-foreground'
 
   return (
@@ -325,12 +395,26 @@ function StatusValue({ value }: { value: string }) {
   )
 }
 
-function QuickAction({ href, label }: { href: string; label: string }) {
+function QuickAction({
+  href,
+  icon: Icon,
+  label,
+}: {
+  href: string
+  icon: typeof Users
+  label: string
+}) {
   return (
     <Button asChild variant='outline' className='justify-between'>
       <Link to={href}>
-        {label}
-        <ArrowUpRight aria-hidden='true' />
+        <span className='flex items-center gap-2'>
+          <Icon className='size-4 text-primary' aria-hidden='true' />
+          {label}
+        </span>
+        <ArrowUpRight
+          className='size-4 text-muted-foreground'
+          aria-hidden='true'
+        />
       </Link>
     </Button>
   )

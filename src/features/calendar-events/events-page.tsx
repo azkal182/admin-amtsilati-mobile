@@ -1,13 +1,10 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { CalendarPlus, RefreshCw, Search } from 'lucide-react'
+import { CalendarPlus, RefreshCw } from 'lucide-react'
 import { ApiRequestError } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -27,9 +24,8 @@ import {
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-header'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search as GlobalSearch } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { StatusBadge } from '@/components/status-badge'
+import { TablePagination, TableToolbar } from '@/components/table-controls'
 import { listCalendarEvents } from './api'
 
 export function CalendarEventsPage() {
@@ -44,20 +40,19 @@ export function CalendarEventsPage() {
     query.error instanceof ApiRequestError && query.error.status === 403
   const updateSearch = (next: Partial<typeof search>) =>
     void navigate({ search: (previous) => ({ ...previous, ...next }) })
-  const [pageSearch, setPageSearch] = useState('')
+  const hasActiveFilters =
+    search.scope !== 'all' ||
+    search.status !== 'all' ||
+    search.category !== 'all'
 
   return (
     <>
-      <Header>
-        <GlobalSearch />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>
         <PageHeader
           eyebrow='Agenda operasional'
-          title='Calendar Events'
-          description='Kelola agenda dan event Amtsilati pada satu workspace.'
+          title='Agenda'
+          description='Kelola agenda dan jadwal kegiatan Amtsilati pada satu ruang kerja.'
           actions={
             <Button asChild>
               <Link
@@ -71,7 +66,7 @@ export function CalendarEventsPage() {
                 }}
               >
                 <CalendarPlus />
-                Tambah event
+                Tambah agenda
               </Link>
             </Button>
           }
@@ -92,27 +87,17 @@ export function CalendarEventsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <div className='flex flex-wrap gap-2'>
-              <Label htmlFor='event-page-search' className='sr-only'>
-                Nomor halaman
-              </Label>
-              <Input
-                id='event-page-search'
-                className='w-28'
-                type='number'
-                min='1'
-                value={pageSearch}
-                onChange={(event) => setPageSearch(event.target.value)}
-                placeholder='Halaman'
-              />
-              <Button
-                variant='outline'
-                onClick={() =>
-                  updateSearch({ page: Math.max(1, Number(pageSearch) || 1) })
-                }
-              >
-                Buka halaman
-              </Button>
+            <TableToolbar
+              hasActiveFilters={hasActiveFilters}
+              onResetFilters={() =>
+                updateSearch({
+                  scope: 'all',
+                  status: 'all',
+                  category: 'all',
+                  page: 1,
+                })
+              }
+            >
               <Select
                 value={search.scope}
                 onValueChange={(value) =>
@@ -177,15 +162,7 @@ export function CalendarEventsPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button
-                variant='outline'
-                size='icon'
-                aria-label='Terapkan filter'
-                onClick={() => void query.refetch()}
-              >
-                <Search />
-              </Button>
-            </div>
+            </TableToolbar>
             {query.isPending ? (
               <div className='space-y-3'>
                 <Skeleton className='h-10 w-full' />
@@ -246,17 +223,17 @@ export function CalendarEventsPage() {
                         </TableCell>
                         <TableCell>{event.scope}</TableCell>
                         <TableCell>
-                          <Badge
-                            variant={
+                          <StatusBadge
+                            tone={
                               event.status === 'PUBLISHED'
-                                ? 'default'
-                                : event.status === 'ARCHIVED'
-                                  ? 'secondary'
-                                  : 'outline'
+                                ? 'success'
+                                : event.status === 'DRAFT'
+                                  ? 'warning'
+                                  : 'neutral'
                             }
                           >
                             {event.status}
-                          </Badge>
+                          </StatusBadge>
                         </TableCell>
                         <TableCell className='text-end'>
                           <Button asChild variant='outline' size='sm'>
@@ -279,39 +256,27 @@ export function CalendarEventsPage() {
                     ))}
                   </TableBody>
                 </Table>
-                <div className='flex items-center justify-between border-t pt-4 text-sm text-muted-foreground'>
-                  <span>
-                    {query.data?.pagination?.total_records ?? events.length}{' '}
-                    event
-                  </span>
-                  <div className='flex gap-2'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      disabled={!query.data?.pagination?.prev_page}
-                      onClick={() =>
-                        updateSearch({
-                          page: query.data?.pagination?.prev_page ?? 1,
-                        })
-                      }
-                    >
-                      Sebelumnya
-                    </Button>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      disabled={!query.data?.pagination?.next_page}
-                      onClick={() =>
-                        updateSearch({
-                          page:
-                            query.data?.pagination?.next_page ?? search.page,
-                        })
-                      }
-                    >
-                      Berikutnya
-                    </Button>
-                  </div>
-                </div>
+                <TablePagination
+                  totalLabel={`${(query.data?.pagination?.total_records ?? events.length).toLocaleString('id-ID')} agenda`}
+                  currentPage={
+                    query.data?.pagination?.current_page ?? search.page
+                  }
+                  totalPages={query.data?.pagination?.total_pages ?? 1}
+                  hasPrev={Boolean(query.data?.pagination?.prev_page)}
+                  hasNext={Boolean(query.data?.pagination?.next_page)}
+                  onPrev={() =>
+                    updateSearch({
+                      page: query.data?.pagination?.prev_page ?? 1,
+                    })
+                  }
+                  onNext={() =>
+                    updateSearch({
+                      page: query.data?.pagination?.next_page ?? search.page,
+                    })
+                  }
+                  limit={search.limit}
+                  onLimitChange={(limit) => updateSearch({ limit, page: 1 })}
+                />
               </>
             )}
           </CardContent>

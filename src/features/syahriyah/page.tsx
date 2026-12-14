@@ -29,9 +29,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { PageHeader } from '@/components/layout/page-header'
 import { listStudents } from '@/features/students/api'
 import { syahriyahApi } from './api'
 import {
@@ -173,25 +171,20 @@ export function SyahriyahPage() {
     )
   return (
     <Layout>
-      <div className='mb-8 flex flex-wrap items-end justify-between gap-4'>
-        <div className='space-y-2'>
-          <p className='text-sm font-medium text-primary'>
-            Operasional keuangan
-          </p>
-          <h1 className='text-3xl font-semibold tracking-tight'>Syahriyah</h1>
-          <p className='max-w-2xl text-muted-foreground'>
-            Kelola sinkronisasi santri, tarif, snapshot pembayaran, dan pengurus
-            dari satu workspace.
-          </p>
-        </div>
-        <Badge variant='outline' className='gap-1.5 py-1.5'>
-          <span
-            className='size-2 rounded-full bg-emerald-500'
-            aria-hidden='true'
-          />
-          Operasional aktif
-        </Badge>
-      </div>
+      <PageHeader
+        eyebrow='Operasional keuangan'
+        title='Syahriyah'
+        description='Kelola sinkronisasi santri, tarif, snapshot pembayaran, dan pengurus dari satu ruang kerja.'
+        actions={
+          <Badge variant='outline' className='gap-1.5 py-1.5'>
+            <span
+              className='size-2 rounded-full bg-emerald-500'
+              aria-hidden='true'
+            />
+            Operasional aktif
+          </Badge>
+        }
+      />
       <div className='mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
         <SummaryCard
           icon={Activity}
@@ -304,11 +297,7 @@ function SummaryCard({
 function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Header>
-        <Search />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>{children}</Main>
     </>
   )

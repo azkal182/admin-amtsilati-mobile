@@ -45,9 +45,6 @@ import {
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-header'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
 import { adminAccessApi } from '@/features/admin-users/api'
 import { contactDirectoryApi, contactDirectoryQueryKey } from './api'
 import { contactDirectorySchema } from './schemas'
@@ -383,11 +380,7 @@ export function ContactDirectoryPage() {
 function DirectoryLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Header>
-        <Search className='me-auto' />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>{children}</Main>
     </>
   )

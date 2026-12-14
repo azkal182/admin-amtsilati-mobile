@@ -4,11 +4,8 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Eye, RefreshCw } from 'lucide-react'
 import { ApiRequestError } from '@/api/types'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -28,9 +25,8 @@ import {
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-header'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search as GlobalSearch } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { StatusBadge } from '@/components/status-badge'
+import { TablePagination, TableToolbar } from '@/components/table-controls'
 import { listStudents } from './api'
 
 export function StudentsPage() {
@@ -58,16 +54,12 @@ export function StudentsPage() {
 
   return (
     <>
-      <Header>
-        <GlobalSearch />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>
         <PageHeader
           eyebrow='Data santri'
-          title='Students'
-          description='Snapshot data santri untuk kebutuhan operasional, read-only.'
+          title='Santri'
+          description='Snapshot data santri untuk kebutuhan operasional (hanya baca).'
         />
         <Card>
           <CardHeader>
@@ -85,17 +77,20 @@ export function StudentsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <div className='flex flex-wrap gap-2'>
-              <Label htmlFor='student-search' className='sr-only'>
-                Cari santri
-              </Label>
-              <Input
-                id='student-search'
-                className='max-w-sm'
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder='Cari ID, NIS, atau nama'
-              />
+            <TableToolbar
+              searchId='student-search'
+              searchLabel='Cari santri'
+              searchValue={searchText}
+              searchPlaceholder='Cari ID, NIS, atau nama'
+              onSearchChange={setSearchText}
+              hasActiveFilters={Boolean(
+                search.search || searchText || search.status
+              )}
+              onResetFilters={() => {
+                setSearchText('')
+                updateSearch({ search: '', status: '', page: 1 })
+              }}
+            >
               <Select
                 value={search.status || 'all'}
                 onValueChange={(status) =>
@@ -114,7 +109,7 @@ export function StudentsPage() {
                   <SelectItem value='nonaktif'>Nonaktif</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </TableToolbar>
             {query.isPending ? (
               <Loading />
             ) : forbidden ? (
@@ -165,7 +160,16 @@ export function StudentsPage() {
                         <TableCell>{student.nis}</TableCell>
                         <TableCell>{student.nama}</TableCell>
                         <TableCell>
-                          <Badge variant='outline'>{student.status}</Badge>
+                          <StatusBadge
+                            tone={
+                              student.status.toLowerCase() === 'aktif'
+                                ? 'success'
+                                : 'neutral'
+                            }
+                            className='capitalize'
+                          >
+                            {student.status}
+                          </StatusBadge>
                         </TableCell>
                         <TableCell className='text-end'>
                           <Button asChild variant='outline' size='sm'>
@@ -188,39 +192,23 @@ export function StudentsPage() {
                     ))}
                   </TableBody>
                 </Table>
-                <div className='flex items-center justify-between border-t pt-4 text-sm text-muted-foreground'>
-                  <span>
-                    {pagination?.total_records ?? students.length} santri
-                  </span>
-                  <div className='flex gap-2'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      disabled={!pagination?.prev_page}
-                      onClick={() =>
-                        updateSearch({ page: pagination?.prev_page ?? 1 })
-                      }
-                    >
-                      Sebelumnya
-                    </Button>
-                    <span className='flex items-center px-2'>
-                      Halaman {pagination?.current_page ?? search.page} dari{' '}
-                      {pagination?.total_pages ?? 1}
-                    </span>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      disabled={!pagination?.next_page}
-                      onClick={() =>
-                        updateSearch({
-                          page: pagination?.next_page ?? search.page,
-                        })
-                      }
-                    >
-                      Berikutnya
-                    </Button>
-                  </div>
-                </div>
+                <TablePagination
+                  totalLabel={`${(pagination?.total_records ?? students.length).toLocaleString('id-ID')} santri`}
+                  currentPage={pagination?.current_page ?? search.page}
+                  totalPages={pagination?.total_pages ?? 1}
+                  hasPrev={Boolean(pagination?.prev_page)}
+                  hasNext={Boolean(pagination?.next_page)}
+                  onPrev={() =>
+                    updateSearch({ page: pagination?.prev_page ?? 1 })
+                  }
+                  onNext={() =>
+                    updateSearch({
+                      page: pagination?.next_page ?? search.page,
+                    })
+                  }
+                  limit={search.limit}
+                  onLimitChange={(limit) => updateSearch({ limit, page: 1 })}
+                />
               </>
             )}
           </CardContent>

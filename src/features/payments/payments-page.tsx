@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { ApiRequestError } from '@/api/types'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -28,6 +27,8 @@ import {
   ForbiddenState,
   LoadingState,
 } from '@/components/feedback'
+import { StatusBadge } from '@/components/status-badge'
+import { TableToolbar } from '@/components/table-controls'
 import {
   paymentActionsApi,
   getPaymentSummary,
@@ -85,16 +86,16 @@ export function PaymentsPage() {
   if (access.isPending)
     return (
       <PaymentsLayout
-        title='Payments'
+        title='Pembayaran'
         description='Monitoring pembayaran dan pengiriman event.'
       >
-        <LoadingState description='Memeriksa hak akses Payments...' />
+        <LoadingState description='Memeriksa hak akses Pembayaran...' />
       </PaymentsLayout>
     )
   if (forbidden)
     return (
       <PaymentsLayout
-        title='Payments'
+        title='Pembayaran'
         description='Monitoring pembayaran dan pengiriman event.'
       >
         <ForbiddenState />
@@ -103,7 +104,7 @@ export function PaymentsPage() {
   if (access.isError)
     return (
       <PaymentsLayout
-        title='Payments'
+        title='Pembayaran'
         description='Monitoring pembayaran dan pengiriman event.'
       >
         <ErrorState error={access.error} onRetry={access.refetch} />
@@ -112,7 +113,7 @@ export function PaymentsPage() {
 
   return (
     <PaymentsLayout
-      title='Payments'
+      title='Pembayaran'
       description='Monitoring pembayaran dan pengiriman event outbound.'
     >
       <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
@@ -121,26 +122,49 @@ export function PaymentsPage() {
             <ErrorState error={summary.error} onRetry={summary.refetch} />
           </div>
         ) : (
-          Object.entries({
-            ...summary.data?.data,
-            invoicePending: summary.data?.data.invoicePending,
-            invoicePaid: summary.data?.data.invoicePaid,
-            invoiceFailed: summary.data?.data.invoiceFailed,
-            deliveryFailed: summary.data?.data.deliveryFailed,
-          })
-            .slice(0, 4)
-            .map(([key, value]) => (
-              <Card key={key}>
-                <CardHeader className='pb-2'>
-                  <CardTitle className='text-sm font-medium text-muted-foreground'>
-                    {key.replace(/([A-Z])/g, ' $1')}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className='text-2xl font-semibold'>{value ?? '—'}</p>
-                </CardContent>
-              </Card>
-            ))
+          (
+            [
+              {
+                key: 'invoicePending',
+                label: 'Invoice Pending',
+                value: summary.data?.data.invoicePending,
+              },
+              {
+                key: 'invoicePaid',
+                label: 'Invoice Lunas',
+                value: summary.data?.data.invoicePaid,
+              },
+              {
+                key: 'invoiceFailed',
+                label: 'Invoice Gagal',
+                value: summary.data?.data.invoiceFailed,
+              },
+              {
+                key: 'deliveryFailed',
+                label: 'Delivery Gagal',
+                value: summary.data?.data.deliveryFailed,
+              },
+            ] as const
+          ).map((item) => (
+            <Card key={item.key}>
+              <CardHeader className='pb-2'>
+                <CardTitle className='text-sm font-medium text-muted-foreground'>
+                  {item.label}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {summary.isPending ? (
+                  <Skeleton className='h-8 w-16' />
+                ) : (
+                  <p className='text-2xl font-semibold'>
+                    {typeof item.value === 'number'
+                      ? item.value.toLocaleString('id-ID')
+                      : '—'}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          ))
         )}
       </div>
       <Card className='mt-6'>
@@ -161,24 +185,29 @@ export function PaymentsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className='space-y-4'>
-          <Select
-            value={search.status}
-            onValueChange={(value) =>
-              updateSearch(value as typeof search.status)
-            }
+          <TableToolbar
+            hasActiveFilters={search.status !== 'all'}
+            onResetFilters={() => updateSearch('all')}
           >
-            <SelectTrigger aria-label='Filter status invoice' className='w-48'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>Semua status</SelectItem>
-              {Object.entries(statusLabels).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select
+              value={search.status}
+              onValueChange={(value) =>
+                updateSearch(value as typeof search.status)
+              }
+            >
+              <SelectTrigger aria-label='Filter status invoice' className='w-48'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>Semua status</SelectItem>
+                {Object.entries(statusLabels).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </TableToolbar>
           {invoices.isPending ? (
             <div className='space-y-3'>
               <Skeleton className='h-10 w-full' />
@@ -219,17 +248,19 @@ export function PaymentsPage() {
                         Rp {invoice.totalAmount.toLocaleString('id-ID')}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={
+                        <StatusBadge
+                          tone={
                             invoice.status === 'paid'
-                              ? 'default'
-                              : invoice.status === 'failed'
-                                ? 'destructive'
-                                : 'outline'
+                              ? 'success'
+                              : invoice.status === 'pending'
+                                ? 'warning'
+                                : invoice.status === 'failed'
+                                  ? 'danger'
+                                  : 'neutral'
                           }
                         >
                           {statusLabels[invoice.status]}
-                        </Badge>
+                        </StatusBadge>
                       </TableCell>
                       <TableCell className='space-x-2 text-end'>
                         <Button asChild variant='outline' size='sm'>

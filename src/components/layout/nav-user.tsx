@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { getUserContactLabel, getUserInitials } from '@/shared/formatters/user'
 import { LogOut, Settings } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth-store'
@@ -22,7 +23,7 @@ import { SignOutDialog } from '@/components/sign-out-dialog'
 type NavUserProps = { user: { name: string; email: string; avatar: string } }
 
 export function NavUser({ user }: NavUserProps) {
-  const { isMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const [open, setOpen] = useDialogState()
   const sessionUser = useAuthStore((state) => state.auth.user)
   const displayUser = sessionUser
@@ -61,9 +62,11 @@ export function NavUser({ user }: NavUserProps) {
             >
               <DropdownMenuLabel>{displayUser.name}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <Settings />
-                Pengaturan
+              <DropdownMenuItem asChild>
+                <Link to='/settings' onClick={() => setOpenMobile(false)}>
+                  <Settings />
+                  Pengaturan
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem
                 variant='destructive'

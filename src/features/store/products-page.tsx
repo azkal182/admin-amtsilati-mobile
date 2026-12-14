@@ -1,13 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { Plus, RefreshCw, Search } from 'lucide-react'
+import { Plus, RefreshCw } from 'lucide-react'
 import { ApiRequestError } from '@/api/types'
-import { Badge } from '@/components/ui/badge'
+import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -27,15 +25,21 @@ import {
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-header'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search as GlobalSearch } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { StatusBadge } from '@/components/status-badge'
+import { TablePagination, TableToolbar } from '@/components/table-controls'
 import { listStoreProducts } from './api'
 
 export function StoreProductsPage() {
   const search = useSearch({ from: '/_authenticated/store/products/' })
   const navigate = useNavigate({ from: '/store/products/' })
   const [searchText, setSearchText] = useState(search.search)
+  const debouncedSearch = useDebouncedValue(searchText)
+  useEffect(() => {
+    if (debouncedSearch === search.search) return
+    void navigate({
+      search: (previous) => ({ ...previous, search: debouncedSearch, page: 1 }),
+    })
+  }, [debouncedSearch, navigate, search.search])
   const query = useQuery({
     queryKey: ['store-products', search],
     queryFn: () => listStoreProducts(search),
@@ -48,15 +52,11 @@ export function StoreProductsPage() {
     void navigate({ search: (previous) => ({ ...previous, ...next }) })
   return (
     <>
-      <Header>
-        <GlobalSearch />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>
         <PageHeader
           eyebrow='Katalog digital'
-          title='Store Products'
+          title='Produk Toko'
           description='Kelola katalog produk dan ketersediaan item Amtsilati.'
           actions={
             <Button asChild>
@@ -83,23 +83,20 @@ export function StoreProductsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className='space-y-4'>
-            <form
-              className='flex flex-wrap gap-2'
-              onSubmit={(event) => {
-                event.preventDefault()
-                updateSearch({ search: searchText, page: 1 })
+            <TableToolbar
+              searchId='store-search'
+              searchLabel='Cari produk'
+              searchValue={searchText}
+              searchPlaceholder='Cari nama atau deskripsi'
+              onSearchChange={setSearchText}
+              hasActiveFilters={Boolean(
+                search.search || searchText || search.available !== 'all'
+              )}
+              onResetFilters={() => {
+                setSearchText('')
+                updateSearch({ search: '', available: 'all', page: 1 })
               }}
             >
-              <Label htmlFor='store-search' className='sr-only'>
-                Cari produk
-              </Label>
-              <Input
-                id='store-search'
-                className='max-w-sm'
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-                placeholder='Cari nama atau deskripsi'
-              />
               <Select
                 value={search.available}
                 onValueChange={(value) =>
@@ -121,10 +118,7 @@ export function StoreProductsPage() {
                   <SelectItem value='false'>Tidak tersedia</SelectItem>
                 </SelectContent>
               </Select>
-              <Button type='submit' variant='outline' aria-label='Cari'>
-                <Search />
-              </Button>
-            </form>
+            </TableToolbar>
             {query.isPending ? (
               <div className='space-y-3'>
                 <Skeleton className='h-10 w-full' />
@@ -184,13 +178,11 @@ export function StoreProductsPage() {
                         </TableCell>
                         <TableCell>{product.maxBuy}</TableCell>
                         <TableCell>
-                          <Badge
-                            variant={
-                              product.available ? 'default' : 'secondary'
-                            }
+                          <StatusBadge
+                            tone={product.available ? 'success' : 'neutral'}
                           >
                             {product.available ? 'Tersedia' : 'Tidak tersedia'}
-                          </Badge>
+                          </StatusBadge>
                         </TableCell>
                         <TableCell className='text-end'>
                           <Button asChild variant='outline' size='sm'>
@@ -206,39 +198,23 @@ export function StoreProductsPage() {
                     ))}
                   </TableBody>
                 </Table>
-                <div className='flex items-center justify-between border-t pt-4 text-sm text-muted-foreground'>
-                  <span>
-                    {pagination?.total_records ?? products.length} produk
-                  </span>
-                  <div className='flex items-center gap-2'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      disabled={!pagination?.prev_page}
-                      onClick={() =>
-                        updateSearch({ page: pagination?.prev_page ?? 1 })
-                      }
-                    >
-                      Sebelumnya
-                    </Button>
-                    <span>
-                      Halaman {pagination?.current_page ?? search.page} dari{' '}
-                      {pagination?.total_pages ?? 1}
-                    </span>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      disabled={!pagination?.next_page}
-                      onClick={() =>
-                        updateSearch({
-                          page: pagination?.next_page ?? search.page,
-                        })
-                      }
-                    >
-                      Berikutnya
-                    </Button>
-                  </div>
-                </div>
+                <TablePagination
+                  totalLabel={`${(pagination?.total_records ?? products.length).toLocaleString('id-ID')} produk`}
+                  currentPage={pagination?.current_page ?? search.page}
+                  totalPages={pagination?.total_pages ?? 1}
+                  hasPrev={Boolean(pagination?.prev_page)}
+                  hasNext={Boolean(pagination?.next_page)}
+                  onPrev={() =>
+                    updateSearch({ page: pagination?.prev_page ?? 1 })
+                  }
+                  onNext={() =>
+                    updateSearch({
+                      page: pagination?.next_page ?? search.page,
+                    })
+                  }
+                  limit={search.limit}
+                  onLimitChange={(limit) => updateSearch({ limit, page: 1 })}
+                />
               </>
             )}
           </CardContent>

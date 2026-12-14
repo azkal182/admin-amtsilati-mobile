@@ -50,9 +50,6 @@ import {
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { PageHeader } from '@/components/layout/page-header'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
 import { adminAccessApi } from '@/features/admin-users/api'
 import { listStudents } from '@/features/students/api'
 import { notificationApi } from './api'
@@ -128,7 +125,7 @@ export function NotificationsPage() {
           onClick={() => setTab('summary')}
           icon={<Bell />}
         >
-          Summary
+          Ringkasan
         </TabButton>
         {permissions.has('notifications.send') && (
           <TabButton
@@ -136,7 +133,7 @@ export function NotificationsPage() {
             onClick={() => setTab('send')}
             icon={<Bell />}
           >
-            Send notification
+            Kirim notifikasi
           </TabButton>
         )}
         <TabButton
@@ -144,7 +141,7 @@ export function NotificationsPage() {
           onClick={() => setTab('events')}
           icon={<List />}
         >
-          Events
+          Event
         </TabButton>
         {permissions.has('notifications.installations.read') && (
           <TabButton
@@ -152,7 +149,7 @@ export function NotificationsPage() {
             onClick={() => setTab('installations')}
             icon={<Database />}
           >
-            Installations
+            Instalasi
           </TabButton>
         )}
         {permissions.has('notifications.audit.read') && (
@@ -170,7 +167,7 @@ export function NotificationsPage() {
             onClick={() => setTab('cleanup')}
             icon={<Trash2 />}
           >
-            Cleanup
+            Pembersihan
           </TabButton>
         )}
       </div>
@@ -413,16 +410,12 @@ function SendTab() {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Header>
-        <Search />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>
         <PageHeader
           eyebrow='Operasional platform'
-          title='Notification Operations'
-          description='Monitor fanout, delivery provider, installation, audit, dan cleanup notification.'
+          title='Notifikasi'
+          description='Pantau pengiriman, delivery provider, instalasi perangkat, audit, dan pembersihan notifikasi.'
         />
         {children}
       </Main>

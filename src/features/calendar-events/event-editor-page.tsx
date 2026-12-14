@@ -20,9 +20,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
 import { adminAccessApi } from '@/features/admin-users/api'
 import { calendarEventsApi } from './api'
 import { calendarEventSchema, type CalendarEventFormValues } from './schemas'
@@ -585,11 +582,7 @@ function Choice({
 function EditorLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Header>
-        <Search />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>{children}</Main>
     </>
   )

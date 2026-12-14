@@ -3,7 +3,7 @@ import { render, type RenderResult } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 import { SearchProvider } from '@/context/search-provider'
 
-const COMMAND_MENU_PLACEHOLDER = 'Type a command or search...'
+const COMMAND_MENU_PLACEHOLDER = 'Ketik perintah atau cari menu...'
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -69,10 +69,10 @@ describe('SearchProvider and CommandMenu', () => {
     await expect
       .element(getByPlaceholder(COMMAND_MENU_PLACEHOLDER))
       .toBeInTheDocument()
-    await expect.element(getByText('Theme')).toBeInTheDocument()
-    await expect.element(getByText('Light')).toBeInTheDocument()
-    await expect.element(getByText('Dark')).toBeInTheDocument()
-    await expect.element(getByText('System')).toBeInTheDocument()
+    await expect.element(getByText('Tema')).toBeInTheDocument()
+    await expect.element(getByText('Terang')).toBeInTheDocument()
+    await expect.element(getByText('Gelap')).toBeInTheDocument()
+    await expect.element(getByText('Sistem')).toBeInTheDocument()
     await expect.element(getByText('Dashboard')).toBeInTheDocument()
   })
 
@@ -109,7 +109,7 @@ describe('SearchProvider and CommandMenu', () => {
 
     await openCommandPalette(screen)
 
-    await userEvent.click(screen.getByText('Admin Users'))
+    await userEvent.click(screen.getByText('Pengguna Admin'))
 
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/admin-users' })
     await expect
@@ -123,7 +123,7 @@ describe('SearchProvider and CommandMenu', () => {
 
     await openCommandPalette(screen)
 
-    await userEvent.click(getByRole('option', { name: 'Settings Appearance' }))
+    await userEvent.click(getByRole('option', { name: 'Pengaturan Tampilan' }))
 
     expect(mocks.navigate).toHaveBeenCalledWith({ to: '/settings/appearance' })
     await expect
@@ -136,7 +136,7 @@ describe('SearchProvider and CommandMenu', () => {
 
     await openCommandPalette(screen)
 
-    await userEvent.click(screen.getByText('Dark'))
+    await userEvent.click(screen.getByText('Gelap'))
 
     expect(mocks.setTheme).toHaveBeenCalledWith('dark')
     await expect
@@ -155,7 +155,7 @@ describe('SearchProvider and CommandMenu', () => {
     )
 
     await expect
-      .element(screen.getByText('No results found.'))
+      .element(screen.getByText('Tidak ada hasil ditemukan.'))
       .toBeInTheDocument()
   })
 })

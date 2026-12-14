@@ -2,15 +2,17 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { ApiRequestError } from '@/api/types'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  EmptyState,
+  ErrorState,
+  ForbiddenState,
+} from '@/components/feedback'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { StatusBadge } from '@/components/status-badge'
 import { getStudent } from './api'
 
 export function StudentDetailPage() {
@@ -26,16 +28,12 @@ export function StudentDetailPage() {
     query.error instanceof ApiRequestError && query.error.status === 404
   return (
     <>
-      <Header>
-        <Search />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>
-        <div className='mb-6 flex flex-wrap items-center gap-3'>
+        <div className='mb-8 flex flex-wrap items-center gap-3'>
           <Button
             asChild
-            variant='ghost'
+            variant='outline'
             size='icon'
             aria-label='Kembali ke daftar santri'
           >
@@ -47,11 +45,12 @@ export function StudentDetailPage() {
             </Link>
           </Button>
           <div>
-            <h1 className='text-2xl font-bold tracking-tight'>
-              Detail Student
+            <p className='text-sm font-medium text-primary'>Data santri</p>
+            <h1 className='text-3xl font-semibold tracking-tight'>
+              Detail Santri
             </h1>
             <p className='text-muted-foreground'>
-              Snapshot santri bersifat read-only.
+              Snapshot santri bersifat hanya baca.
             </p>
           </div>
         </div>
@@ -64,19 +63,16 @@ export function StudentDetailPage() {
             </CardContent>
           </Card>
         ) : forbidden ? (
-          <State
-            title='Akses ditolak'
-            message='Anda tidak memiliki permission students.read.'
-          />
+          <ForbiddenState description='Anda tidak memiliki permission students.read.' />
         ) : notFound ? (
-          <State
+          <EmptyState
             title='Santri tidak ditemukan'
-            message='Snapshot untuk ID santri tersebut tidak tersedia.'
+            description='Snapshot untuk ID santri tersebut tidak tersedia.'
           />
         ) : query.isError || !student ? (
-          <State
-            title='Gagal memuat detail'
-            message={query.error?.message ?? 'Terjadi kesalahan server.'}
+          <ErrorState
+            error={query.error}
+            onRetry={() => void query.refetch()}
           />
         ) : (
           <Card>
@@ -91,7 +87,16 @@ export function StudentDetailPage() {
                 <div>
                   <dt className='text-sm text-muted-foreground'>Status</dt>
                   <dd className='mt-1'>
-                    <Badge variant='outline'>{student.status}</Badge>
+                    <StatusBadge
+                      tone={
+                        student.status.toLowerCase() === 'aktif'
+                          ? 'success'
+                          : 'neutral'
+                      }
+                      className='capitalize'
+                    >
+                      {student.status}
+                    </StatusBadge>
                   </dd>
                 </div>
               </dl>
@@ -107,14 +112,6 @@ function Field({ label, value }: { label: string; value: string }) {
     <div>
       <dt className='text-sm text-muted-foreground'>{label}</dt>
       <dd className='mt-1'>{value || '—'}</dd>
-    </div>
-  )
-}
-function State({ title, message }: { title: string; message: string }) {
-  return (
-    <div className='rounded-lg border border-dashed p-8 text-center'>
-      <p className='font-medium'>{title}</p>
-      <p className='mt-1 text-sm text-muted-foreground'>{message}</p>
     </div>
   )
 }

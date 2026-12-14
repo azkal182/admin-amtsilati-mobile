@@ -14,9 +14,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
 import { storeApi, uploadStoreImage } from './api'
 import { storeProductSchema } from './schemas'
 import type { StoreProductInput } from './types'
@@ -136,11 +133,7 @@ export function StoreProductEditorPage() {
 function EditorLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Header>
-        <Search />
-        <ThemeSwitch />
-        <ProfileDropdown />
-      </Header>
+      <Header />
       <Main>{children}</Main>
     </>
   )
